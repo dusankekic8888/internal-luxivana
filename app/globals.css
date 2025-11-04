@@ -1,0 +1,196 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Custom animations for enhanced UX */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% { background-position: -468px 0; }
+  100% { background-position: 468px 0; }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); }
+  50% { box-shadow: 0 0 30px rgba(16, 185, 129, 0.6); }
+}
+
+.float-animation {
+  animation: float 6s ease-in-out infinite;
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 400% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.pulse-glow {
+  animation: pulse-glow 2s infinite;
+}
+
+/* Smooth transitions for all interactive elements */
+* {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Custom gradient backgrounds */
+.gradient-bg {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.gradient-emerald-blue {
+  background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+}
+
+/* Enhanced focus states */
+.focus-ring {
+  transition: all 0.2s;
+}
+
+.focus-ring:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(16 185 129 / 0.5);
+}
+
+:root {
+  /* All colors converted to black theme */
+  --background: #ffffff; /* White background for contrast */
+  --foreground: #000000; /* Black text color */
+  --card: #ffffff; /* White background for cards and panels */
+  --card-foreground: #000000; /* Black text color within cards */
+  --popover: #ffffff; /* White background for modal popovers */
+  --popover-foreground: #000000; /* Black text color for popovers */
+  --primary: #000000; /* Black for call-to-action buttons and highlights */
+  --primary-foreground: #ffffff; /* White text on primary buttons */
+  --secondary: #000000; /* Black for secondary actions and accents */
+  --secondary-foreground: #ffffff; /* White text on secondary buttons */
+  --muted: #f5f5f5; /* Light gray background for muted sections */
+  --muted-foreground: #000000; /* Black text color for muted sections */
+  --accent: #000000; /* Black for important notifications and alerts */
+  --accent-foreground: #ffffff; /* White text for accent elements */
+  --destructive: #000000; /* Black for error messages and destructive actions */
+  --destructive-foreground: #ffffff; /* White text for destructive actions */
+  --border: #000000; /* Black border color for cards and sections */
+  --input: #ffffff; /* White background color for input fields */
+  --ring: rgba(0, 0, 0, 0.5); /* Black focus ring for interactive elements */
+  --chart-1: #000000; /* Black for primary chart data */
+  --chart-2: #333333; /* Dark gray for secondary chart data */
+  --chart-3: #666666; /* Medium gray for tertiary chart data */
+  --chart-4: #000000; /* Black for error metrics */
+  --chart-5: #999999; /* Light gray for neutral data */
+  --radius: 0.5rem; /* Professional corner rounding for cards and buttons */
+  --sidebar: #ffffff; /* White background for sidebar */
+  --sidebar-foreground: #000000; /* Black text color for sidebar */
+  --sidebar-primary: #000000; /* Black primary highlight color in sidebar */
+  --sidebar-primary-foreground: #ffffff; /* White text color for primary sidebar actions */
+  --sidebar-accent: #000000; /* Black accent color in sidebar */
+  --sidebar-accent-foreground: #ffffff; /* White text color for sidebar accent actions */
+  --sidebar-border: #000000; /* Black border color for sidebar */
+  --sidebar-ring: rgba(0, 0, 0, 0.5); /* Black focus ring for sidebar elements */
+}
+
+.dark {
+  --background: #000000; /* Black dark background */
+  --foreground: #ffffff; /* White text */
+  --card: #111111; /* Very dark gray for cards */
+  --card-foreground: #ffffff; /* White text on cards */
+  --popover: #111111; /* Very dark gray popover background */
+  --popover-foreground: #ffffff; /* White popover text */
+  --primary: #000000; /* Black primary in dark mode */
+  --primary-foreground: #ffffff; /* White text on primary */
+  --secondary: #222222; /* Dark gray secondary */
+  --secondary-foreground: #ffffff; /* White text on secondary */
+  --muted: #111111; /* Very dark gray muted background */
+  --muted-foreground: #cccccc; /* Light gray muted text */
+  --accent: #000000; /* Black accent */
+  --accent-foreground: #ffffff; /* White text on accent */
+  --destructive: #000000; /* Black for errors in dark mode */
+  --destructive-foreground: #ffffff; /* White text on destructive */
+  --border: #333333; /* Dark gray borders */
+  --input: #111111; /* Very dark gray input background */
+  --ring: rgba(0, 0, 0, 0.5); /* Black focus ring */
+  --chart-1: #000000; /* Black for charts */
+  --chart-2: #333333; /* Dark gray for charts */
+  --chart-3: #666666; /* Medium gray for charts */
+  --chart-4: #000000; /* Black for error metrics */
+  --chart-5: #999999; /* Light gray for neutral data */
+  --sidebar: #111111; /* Very dark gray sidebar */
+  --sidebar-foreground: #ffffff; /* White sidebar text */
+  --sidebar-primary: #000000; /* Black sidebar primary */
+  --sidebar-primary-foreground: #ffffff; /* White text on sidebar primary */
+  --sidebar-accent: #333333; /* Dark gray sidebar accent */
+  --sidebar-accent-foreground: #ffffff; /* White text on sidebar accent */
+  --sidebar-border: #333333; /* Dark gray sidebar borders */
+  --sidebar-ring: rgba(0, 0, 0, 0.5); /* Black focus ring for sidebar */
+}
+
+@theme inline {
+  /* Updated font variables to use Inter and Work Sans from design brief */
+  --font-sans: var(--font-inter);
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

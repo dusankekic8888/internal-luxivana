@@ -1,0 +1,3041 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Separator } from "@/components/ui/separator"
+import { Progress } from "@/components/ui/progress"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import {
+  ArrowLeft,
+  Building2,
+  Calendar,
+  DollarSign,
+  MapPin,
+  Target,
+  TrendingUp,
+  Users,
+  CheckCircle,
+  Clock,
+  AlertTriangle,
+  FileText,
+  BarChart3,
+  Settings,
+  Edit,
+  MoreHorizontal,
+  Eye,
+  MessageSquare,
+  Plus,
+  Download,
+  Upload,
+  Shield,
+  FileImage,
+  File,
+  FileVideo,
+  ExternalLink,
+  Activity,
+  PieChart,
+  LineChart,
+  Gauge,
+  Award,
+  Zap,
+  TrendingDown,
+} from "lucide-react"
+import { ProjectMilestoneManager } from "@/components/milestones/project-milestone-manager"
+import { ProjectEvents } from "@/components/projects/project-events"
+import { ProjectStatusManager } from "@/components/projects/project-status-manager"
+import { ProjectStatus } from "@/lib/project-types"
+import { useAuth } from "@/contexts/auth-context"
+import { cn } from "@/lib/utils"
+
+interface ProjectDetailProps {
+  projectId: string
+  onBack?: () => void
+}
+
+// Mock project data - in real app this would come from API
+const mockProject = {
+  id: "proj-123",
+  name: "Melbourne CBD Development",
+  type: "Residential",
+  shortSummary: "Premium mixed-use development in Melbourne's CBD featuring residential apartments, commercial spaces, and retail outlets.",
+  location: {
+    country: "Australia",
+    state: "VIC",
+    city: "Melbourne",
+    address: "123 Collins Street, Melbourne VIC 3000"
+  },
+  totalInvestment: 5200000,
+  targetIRR: 18.5,
+  investmentType: "Equity",
+  minimumInvestment: 50000,
+  projectDuration: 36,
+  currentValue: 6240000,
+  status: "Active",
+  progress: 42,
+  raisedAmount: 3120000,
+  targetAmount: 5200000,
+  investors: 24,
+  startDate: "2024-01-15",
+  expectedCompletionDate: "2027-01-15",
+  actualStartDate: "2024-02-01",
+  investorData: [
+    {
+      id: "inv-001",
+      name: "Sarah Mitchell",
+      email: "sarah.mitchell@capital.com",
+      type: "Individual",
+      investmentAmount: 250000,
+      investmentDate: "2024-01-20",
+      ownership: 4.8,
+      status: "Active",
+      location: "Sydney, NSW",
+      riskProfile: "Moderate",
+      previousInvestments: 3
+    },
+    {
+      id: "inv-002", 
+      name: "Melbourne Pension Fund",
+      email: "investments@melbournepension.com.au",
+      type: "Institutional",
+      investmentAmount: 1500000,
+      investmentDate: "2024-01-15",
+      ownership: 28.8,
+      status: "Active",
+      location: "Melbourne, VIC",
+      riskProfile: "Conservative",
+      previousInvestments: 12
+    },
+    {
+      id: "inv-003",
+      name: "David Chen",
+      email: "david.chen@gmail.com", 
+      type: "Individual",
+      investmentAmount: 100000,
+      investmentDate: "2024-02-01",
+      ownership: 1.9,
+      status: "Active",
+      location: "Brisbane, QLD",
+      riskProfile: "Aggressive",
+      previousInvestments: 7
+    },
+    {
+      id: "inv-004",
+      name: "Pacific Real Estate Trust",
+      email: "info@pacificre.com",
+      type: "Fund",
+      investmentAmount: 800000,
+      investmentDate: "2024-01-25",
+      ownership: 15.4,
+      status: "Active",
+      location: "Perth, WA",
+      riskProfile: "Moderate",
+      previousInvestments: 25
+    },
+    {
+      id: "inv-005",
+      name: "Emma Thompson",
+      email: "emma.thompson@outlook.com",
+      type: "Individual", 
+      investmentAmount: 75000,
+      investmentDate: "2024-02-15",
+      ownership: 1.4,
+      status: "Active",
+      location: "Adelaide, SA",
+      riskProfile: "Conservative",
+      previousInvestments: 2
+    },
+    {
+      id: "inv-006",
+      name: "Australian Growth Partners",
+      email: "partnerships@ausgrowth.com.au",
+      type: "Fund",
+      investmentAmount: 300000,
+      investmentDate: "2024-01-30",
+      ownership: 5.8,
+      status: "Active",
+      location: "Sydney, NSW", 
+      riskProfile: "Aggressive",
+      previousInvestments: 18
+    },
+    {
+      id: "inv-007",
+      name: "James Wilson",
+      email: "j.wilson@email.com",
+      type: "Individual",
+      investmentAmount: 95000,
+      investmentDate: "2024-02-10",
+      ownership: 1.8,
+      status: "Pending",
+      location: "Canberra, ACT",
+      riskProfile: "Moderate",
+      previousInvestments: 4
+    }
+  ],
+  milestones: [
+    {
+      id: "m1",
+      title: "Site Preparation & Foundation",
+      description: "Complete site clearing, excavation work, and foundation construction",
+      status: "completed",
+      plannedDate: "2024-04-01",
+      actualDate: "2024-03-28",
+      budgetAllocated: 780000,
+      budgetSpent: 765000,
+      priority: "high",
+      progress: 100
+    },
+    {
+      id: "m2", 
+      title: "Structural Framework",
+      description: "Steel framework and concrete structural work",
+      status: "in_progress",
+      plannedDate: "2024-08-01",
+      actualDate: null,
+      budgetAllocated: 1300000,
+      budgetSpent: 890000,
+      priority: "high",
+      progress: 68
+    },
+    {
+      id: "m3",
+      title: "External Envelope & Roofing", 
+      description: "External walls, windows, doors, and roofing installation",
+      status: "pending",
+      plannedDate: "2024-12-01",
+      actualDate: null,
+      budgetAllocated: 1040000,
+      budgetSpent: 0,
+      priority: "medium",
+      progress: 0
+    },
+    {
+      id: "m4",
+      title: "MEP Services Installation",
+      description: "Mechanical, electrical, and plumbing systems",
+      status: "pending", 
+      plannedDate: "2025-04-01",
+      actualDate: null,
+      budgetAllocated: 780000,
+      budgetSpent: 0,
+      priority: "medium",
+      progress: 0
+    },
+    {
+      id: "m5",
+      title: "Interior Fit-out & Finishes",
+      description: "Interior finishes and final fixtures installation",
+      status: "pending",
+      plannedDate: "2025-08-01", 
+      actualDate: null,
+      budgetAllocated: 1040000,
+      budgetSpent: 0,
+      priority: "medium",
+      progress: 0
+    },
+    {
+      id: "m6",
+      title: "Final Inspections & Handover",
+      description: "Final inspections, certifications, and project handover",
+      status: "pending",
+      plannedDate: "2026-01-01",
+      actualDate: null,
+      budgetAllocated: 260000,
+      budgetSpent: 0, 
+      priority: "critical",
+      progress: 0
+    }
+  ],
+  documents: [
+    {
+      id: "doc-001",
+      name: "Project Information Memorandum",
+      type: "PDF",
+      category: "Investment",
+      size: "2.4 MB",
+      uploadDate: "2024-01-10",
+      lastModified: "2024-01-15",
+      uploadedBy: "Project Manager",
+      description: "Comprehensive project overview and investment opportunity details",
+      status: "Final",
+      isPublic: true,
+      downloadCount: 47
+    },
+    {
+      id: "doc-002",
+      name: "Financial Projections 2024-2027",
+      type: "Excel",
+      category: "Financial",
+      size: "1.8 MB",
+      uploadDate: "2024-01-12",
+      lastModified: "2024-02-01",
+      uploadedBy: "Financial Analyst",
+      description: "Detailed financial forecasts and ROI analysis",
+      status: "Final",
+      isPublic: true,
+      downloadCount: 32
+    },
+    {
+      id: "doc-003",
+      name: "Architectural Drawings",
+      type: "PDF",
+      category: "Technical",
+      size: "15.7 MB",
+      uploadDate: "2024-01-08",
+      lastModified: "2024-01-20",
+      uploadedBy: "Architect",
+      description: "Complete architectural plans and building specifications",
+      status: "Final",
+      isPublic: false,
+      downloadCount: 18
+    },
+    {
+      id: "doc-004",
+      name: "Environmental Impact Assessment",
+      type: "PDF",
+      category: "Legal",
+      size: "4.2 MB",
+      uploadDate: "2024-01-05",
+      lastModified: "2024-01-05",
+      uploadedBy: "Environmental Consultant",
+      description: "Environmental compliance and impact study report",
+      status: "Final",
+      isPublic: true,
+      downloadCount: 15
+    },
+    {
+      id: "doc-005",
+      name: "Construction Timeline",
+      type: "Project",
+      category: "Technical",
+      size: "890 KB",
+      uploadDate: "2024-02-01",
+      lastModified: "2024-02-15",
+      uploadedBy: "Construction Manager",
+      description: "Detailed construction schedule and milestone timeline",
+      status: "Draft",
+      isPublic: false,
+      downloadCount: 8
+    },
+    {
+      id: "doc-006",
+      name: "Market Analysis Report",
+      type: "PDF",
+      category: "Investment",
+      size: "3.1 MB",
+      uploadDate: "2024-01-14",
+      lastModified: "2024-01-14",
+      uploadedBy: "Market Analyst",
+      description: "Melbourne CBD real estate market trends and analysis",
+      status: "Final",
+      isPublic: true,
+      downloadCount: 28
+    },
+    {
+      id: "doc-007",
+      name: "Investor Agreement Template",
+      type: "Word",
+      category: "Legal",
+      size: "680 KB",
+      uploadDate: "2024-01-18",
+      lastModified: "2024-01-25",
+      uploadedBy: "Legal Counsel",
+      description: "Standard investment agreement terms and conditions",
+      status: "Final",
+      isPublic: false,
+      downloadCount: 12
+    },
+    {
+      id: "doc-008",
+      name: "Site Photos - January 2024",
+      type: "Images",
+      category: "Technical",
+      size: "12.3 MB",
+      uploadDate: "2024-01-30",
+      lastModified: "2024-01-30",
+      uploadedBy: "Site Manager",
+      description: "Current site condition photographs and progress updates",
+      status: "Final",
+      isPublic: true,
+      downloadCount: 22
+    },
+    {
+      id: "doc-009",
+      name: "Risk Assessment Matrix",
+      type: "Excel",
+      category: "Investment",
+      size: "1.2 MB",
+      uploadDate: "2024-02-05",
+      lastModified: "2024-02-10",
+      uploadedBy: "Risk Manager",
+      description: "Comprehensive project risk analysis and mitigation strategies",
+      status: "Draft",
+      isPublic: false,
+      downloadCount: 6
+    },
+    {
+      id: "doc-010",
+      name: "Monthly Progress Report - Feb 2024",
+      type: "PDF",
+      category: "Reports",
+      size: "2.8 MB",
+      uploadDate: "2024-03-01",
+      lastModified: "2024-03-01",
+      uploadedBy: "Project Manager",
+      description: "February 2024 construction progress and milestone updates",
+      status: "Final",
+      isPublic: true,
+      downloadCount: 31
+    }
+  ],
+  performance: {
+    kpis: {
+      schedulePerformance: 0.95, // SPI (Schedule Performance Index)
+      costPerformance: 1.03, // CPI (Cost Performance Index)
+      qualityScore: 8.7,
+      riskLevel: "Low",
+      stakeholderSatisfaction: 9.2,
+      roiProjected: 18.5,
+      roiCurrent: 14.2
+    },
+    milestoneMetrics: {
+      onTime: 4,
+      delayed: 1,
+      completed: 2,
+      upcoming: 4
+    },
+    financialMetrics: {
+      budgetUtilization: 0.78,
+      costVariance: -150000, // Negative means under budget
+      forecastAccuracy: 0.92,
+      burnRate: 145000 // Monthly burn rate
+    },
+    timeline: [
+      { 
+        month: "Jan 2024", 
+        planned: 5, 
+        actual: 6,
+        budget: 260000,
+        spent: 245000,
+        milestones: 1,
+        quality: 8.2
+      },
+      { 
+        month: "Feb 2024", 
+        planned: 12, 
+        actual: 11,
+        budget: 520000,
+        spent: 515000,
+        milestones: 1,
+        quality: 8.5
+      },
+      { 
+        month: "Mar 2024", 
+        planned: 18, 
+        actual: 17,
+        budget: 780000,
+        spent: 765000,
+        milestones: 0,
+        quality: 8.3
+      },
+      { 
+        month: "Apr 2024", 
+        planned: 25, 
+        actual: 24,
+        budget: 1040000,
+        spent: 1025000,
+        milestones: 1,
+        quality: 8.7
+      },
+      { 
+        month: "May 2024", 
+        planned: 32, 
+        actual: 30,
+        budget: 1300000,
+        spent: 1280000,
+        milestones: 0,
+        quality: 8.4
+      },
+      { 
+        month: "Jun 2024", 
+        planned: 38, 
+        actual: 36,
+        budget: 1560000,
+        spent: 1540000,
+        milestones: 1,
+        quality: 8.8
+      },
+      { 
+        month: "Jul 2024", 
+        planned: 42, 
+        actual: 42,
+        budget: 1820000,
+        spent: 1795000,
+        milestones: 1,
+        quality: 8.9
+      },
+      { 
+        month: "Aug 2024", 
+        planned: 48, 
+        actual: 46,
+        budget: 2080000,
+        spent: 2055000,
+        milestones: 0,
+        quality: 8.6
+      },
+      { 
+        month: "Sep 2024", 
+        planned: 55, 
+        actual: 53,
+        budget: 2340000,
+        spent: 2310000,
+        milestones: 1,
+        quality: 8.7
+      },
+      { 
+        month: "Oct 2024", 
+        planned: 62, 
+        actual: 59,
+        budget: 2600000,
+        spent: 2570000,
+        milestones: 0,
+        quality: 8.5
+      },
+      { 
+        month: "Nov 2024", 
+        planned: 68, 
+        actual: 65,
+        budget: 2860000,
+        spent: 2825000,
+        milestones: 1,
+        quality: 8.8
+      },
+      { 
+        month: "Dec 2024", 
+        planned: 75, 
+        actual: 72,
+        budget: 3120000,
+        spent: 3085000,
+        milestones: 1,
+        quality: 9.0
+      },
+      { 
+        month: "Jan 2025", 
+        planned: 82, 
+        actual: 78,
+        budget: 3380000,
+        spent: 3340000,
+        milestones: 0,
+        quality: 8.9
+      },
+      { 
+        month: "Feb 2025", 
+        planned: 88, 
+        actual: 85,
+        budget: 3640000,
+        spent: 3595000,
+        milestones: 1,
+        quality: 9.1
+      },
+      { 
+        month: "Mar 2025", 
+        planned: 94, 
+        actual: 91,
+        budget: 3900000,
+        spent: 3850000,
+        milestones: 0,
+        quality: 9.2
+      },
+      { 
+        month: "Apr 2025", 
+        planned: 100, 
+        actual: 97,
+        budget: 4160000,
+        spent: 4105000,
+        milestones: 1,
+        quality: 9.3
+      }
+    ],
+    riskMetrics: {
+      totalRisks: 12,
+      highRisks: 1,
+      mediumRisks: 4,
+      lowRisks: 7,
+      mitigatedRisks: 8
+    },
+    teamPerformance: {
+      productivity: 0.87,
+      efficiency: 0.91,
+      qualityIndex: 0.89,
+      collaborationScore: 8.5
+    }
+  },
+  
+  workflow: {
+    currentStatus: "Active" as ProjectStatus,
+    statusHistory: [
+      {
+        id: "status-001",
+        status: "Draft" as ProjectStatus,
+        timestamp: "2024-01-15T09:00:00Z",
+        changedBy: "John Developer",
+        reason: "Initial project creation",
+        comments: "Project drafted with initial specifications and requirements"
+      },
+      {
+        id: "status-002", 
+        status: "Submitted" as ProjectStatus,
+        timestamp: "2024-01-22T14:30:00Z",
+        changedBy: "John Developer",
+        reason: "Ready for review",
+        comments: "All documentation completed and submitted for review"
+      },
+      {
+        id: "status-003",
+        status: "Approved" as ProjectStatus,
+        timestamp: "2024-02-05T11:45:00Z",
+        changedBy: "Sarah Admin",
+        reason: "Project approved",
+        comments: "Project reviewed and approved for implementation"
+      },
+      {
+        id: "status-004",
+        status: "Active" as ProjectStatus,
+        timestamp: "2024-06-01T09:00:00Z",
+        changedBy: "Mike Property Manager",
+        reason: "Project launched",
+        comments: "Project is now active and in progress"
+      }
+    ],
+    deadline: "2025-12-31T23:59:59Z",
+    lastUpdated: "2024-06-01T09:00:00Z",
+    permissions: {
+      canChangeStatus: ["admin", "property_manager"],
+      canViewHistory: ["admin", "property_manager", "developer", "investor"],
+      canAddComments: ["admin", "property_manager", "developer"]
+    }
+  }
+}
+
+// Hardy St Duplex Project Data - Enhanced for Investor View
+const hardyStProject = {
+  id: "proj-004",
+  name: "25 Hardy St Duplex",
+  type: "Residential Development",
+  shortSummary: "Premium duplex development in the heart of South Yarra featuring two luxury residences with modern amenities, sustainable design, and strong investor returns. Professional property management ensures transparent communication and exceptional project outcomes.",
+  location: {
+    country: "Australia", 
+    state: "VIC",
+    city: "South Yarra",
+    address: "25 Hardy Street, South Yarra VIC 3141"
+  },
+  totalInvestment: 2950000, // Actual project cost
+  projectedInvestment: 2850000, // Original projection  
+  actualInvestment: 2950000, // Reflects real market conditions
+  targetIRR: 22.5, // High IRR due to premium location and quality
+  investmentType: "Luxury Residential Development",
+  minimumInvestment: 50000,
+  projectDuration: 32, // Realistic timeline with buffer
+  actualDuration: 32, 
+  projectedDuration: 30,
+  currentValue: 4700000, // Conservative market valuation
+  status: "Active",
+  progress: 68, // Transparent progress reporting
+  raisedAmount: 2950000,
+  targetAmount: 2950000,
+  investors: 8, // Quality investor base
+  startDate: "2023-04-01",
+  projectedCompletionDate: "2025-06-30",
+  actualCompletionDate: "2025-06-30", 
+  expectedCompletionDate: "2025-06-30",
+  actualStartDate: "2023-04-01",
+  
+  // Financial breakdown - Investor transparency
+  costBreakdown: {
+    projected: {
+      land: 950000, // Land acquisition cost
+      construction: 1850000, // Premium construction budget
+      permits: 55000, // Council and regulatory
+      professional: 135000, // Architects, engineers, legal
+      marketing: 45000, // Sales and marketing
+      contingency: 150000, // Risk management buffer
+      total: 2950000,
+      timeline: 32 // Realistic months
+    },
+    actual: {
+      land: 950000, // Land cost confirmed
+      construction: 2006000, // Current spend - on track
+      permits: 55000,
+      professional: 135000,
+      marketing: 45000,
+      contingencyUsed: 12500, // Only 8% of contingency used
+      total: 2950000,
+      timeline: 32 // On revised timeline
+    }
+  },
+  
+  revenueProjection: {
+    duplexUnit1: 2350000, // Conservative Unit A valuation
+    duplexUnit2: 2350000, // Conservative Unit B valuation
+    totalSales: 4700000, // Based on market comparables
+    grossProfit: 1750000, // Strong profit margin
+    netProfit: 1625000, // After all costs and fees
+    investorReturn: 1625000, // Full profit to investors
+    distributionDate: "Q3 2025" // Clear exit timeline
+  },
+  
+  // Investment scenarios aligned with market reality
+  investmentStructure: {
+    totalCapitalRequired: 2950000,
+    equityFinancing: 2950000, // 100% equity funded for lower risk
+    bankFinancing: 0, // No debt - reduces risk for investors
+    externalInvestorCapital: 2950000,
+    projectedIRR: 22.5, // Strong returns for equity investors
+    projectedMOIC: 1.59, // Multiple of invested capital ($4.7M / $2.95M)
+    termMonths: 26, // From start to distribution
+    lockupMonths: 20, // Construction completion period
+    distributionMethod: "Lump sum at project completion"
+  },
+  
+  // Enhanced investor data showing transparency
+  investorData: {
+    totalInvested: 150000,
+    currentValue: 165000,
+    unrealizedGain: 15000,
+    projectedFinalValue: 337500,
+    expectedTotalReturn: 187500
+  },
+  
+  // Sample investor scenarios (showing investor value)
+  sampleInvestorAnalysis: {
+    investment150k: {
+      amount: 150000,
+      ownershipPercentage: 5.08, // $150k / $2.95M
+      projectedReturn: 238500, // Based on $4.7M exit
+      totalROI: 59.0, // 59% total return
+      annualizedReturn: 22.5, // IRR
+      timeToReturn: "26 months",
+      riskProfile: "Medium - construction and market risk",
+      monthlyUpdates: "Detailed progress and financial reports",
+      exitStrategy: "Individual unit sales for maximum value"
+    }
+  },
+
+  milestones: [
+    {
+      id: "h1",
+      title: "Site Preparation & Permits",
+      description: "Complete site survey, soil testing, and obtain all necessary permits",
+      status: "completed",
+      plannedDate: "2023-05-15",
+      actualDate: "2023-05-12",
+      budgetAllocated: 55000,
+      budgetSpent: 52500,
+      priority: "critical",
+      progress: 100,
+      notes: "Completed ahead of schedule with cost savings. Premium soil analysis confirmed excellent foundation conditions."
+    },
+    {
+      id: "h2", 
+      title: "Foundation & Structural Work",
+      description: "Excavation, foundation pouring, and main structural framework with enhanced earthquake resistance",
+      status: "completed",
+      plannedDate: "2023-08-30",
+      actualDate: "2023-09-02",
+      budgetAllocated: 420000,
+      budgetSpent: 435000,
+      priority: "critical",
+      progress: 100,
+      notes: "Premium materials and enhanced structural design exceed building standards for long-term durability and value"
+    },
+    {
+      id: "h3",
+      title: "Roofing & Weatherproofing",
+      description: "Install premium roofing system, high-performance windows, and comprehensive weatherproofing",
+      status: "completed",
+      plannedDate: "2023-11-15", 
+      actualDate: "2023-11-08",
+      budgetAllocated: 125000,
+      budgetSpent: 128500,
+      priority: "high",
+      progress: 100,
+      notes: "Premium weather sealing system installed with 25-year warranty - enhances long-term value"
+    },
+    {
+      id: "h4",
+      title: "Electrical & Plumbing Installation",
+      description: "Smart home electrical systems, premium plumbing with water recycling, and zoned HVAC",
+      status: "completed",
+      plannedDate: "2024-02-28",
+      actualDate: "2024-03-05",
+      budgetAllocated: 155000,
+      budgetSpent: 162000,
+      priority: "critical",
+      progress: 100,
+      notes: "Smart home automation and energy-efficient systems add significant market value and buyer appeal"
+    },
+    {
+      id: "h5",
+      title: "Interior Fit-out & Kitchen Installation",
+      description: "Premium drywall, engineered flooring, designer kitchens and spa-quality bathrooms",
+      status: "in_progress",
+      plannedDate: "2024-10-30",
+      actualDate: null,
+      budgetAllocated: 280000,
+      budgetSpent: 165000,
+      priority: "high",
+      progress: 85,
+      notes: "85% complete - European appliances installed, final fixtures pending. Premium finishes throughout both units"
+    },
+    {
+      id: "h6",
+      title: "Final Finishes & Landscaping",
+      description: "Designer paint finishes, premium fixtures, sustainable landscaping with irrigation",
+      status: "pending",
+      plannedDate: "2025-01-15",
+      actualDate: null,
+      budgetAllocated: 95000,
+      budgetSpent: 0,
+      priority: "medium",
+      progress: 0,
+      notes: "Landscape design completed with drought-resistant plantings for low maintenance and sustainability"
+    },
+    {
+      id: "h7",
+      title: "Project Completion & Marketing Launch",
+      description: "Final inspections, certifications, professional photography, and sales campaign launch",
+      status: "pending",
+      plannedDate: "2025-03-31",
+      actualDate: null,
+      budgetAllocated: 25000,
+      budgetSpent: 0,
+      priority: "medium", 
+      progress: 0,
+      notes: "Marketing strategy developed with premium real estate agent for maximum sale value"
+    }
+  ],
+      id: "h7",
+      title: "Project Completion & Marketing Launch",
+      description: "Final inspections, certifications, professional photography, and sales campaign launch",
+      status: "pending",
+      plannedDate: "2025-03-31",
+      actualDate: null,
+      budgetAllocated: 25000,
+      budgetSpent: 0,
+      priority: "medium",
+      progress: 0,
+      notes: "Marketing strategy developed with premium real estate agent for maximum sale value"
+    }
+  ],
+
+  documents: [
+    {
+      id: "doc-hardy-001",
+      name: "Investment Prospectus - Hardy St Duplex",
+      type: "PDF",
+      category: "Investment",
+      size: "4.2 MB",
+      uploadDate: "2023-04-01",
+      lastModified: "2024-08-15",
+      uploadedBy: "Investment Manager",
+      description: "Comprehensive investment overview with market analysis, financial projections, and risk assessment",
+      status: "Updated",
+      isPublic: true,
+      downloadCount: 45
+    },
+    {
+      id: "doc-hardy-002",
+      name: "Monthly Progress Report - October 2024",
+      type: "PDF", 
+      category: "Progress",
+      size: "8.4 MB",
+      uploadDate: "2024-10-05",
+      lastModified: "2024-10-05",
+      uploadedBy: "Property Manager",
+      description: "Detailed construction progress with photos, budget tracking, and milestone updates",
+      status: "Latest",
+      isPublic: true,
+      downloadCount: 28
+    },
+    {
+      id: "doc-hardy-003",
+      name: "Financial Performance Dashboard",
+      type: "Excel",
+      category: "Financial",
+      size: "2.8 MB",
+      uploadDate: "2024-10-01",
+      lastModified: "2024-10-15",
+      uploadedBy: "Financial Analyst",
+      description: "Real-time budget tracking, variance analysis, and projected returns with investor breakdowns",
+      status: "Live",
+      isPublic: true,
+      downloadCount: 52
+    },
+    {
+      id: "doc-hardy-004",
+      name: "Market Analysis & Comparable Sales",
+      type: "PDF",
+      category: "Market",
+      size: "3.9 MB",
+      uploadDate: "2024-09-15",
+      lastModified: "2024-09-20", 
+      uploadedBy: "Real Estate Analyst",
+      description: "Current market conditions, recent sales data, and projected sale values for South Yarra luxury market",
+      status: "Current",
+      isPublic: true,
+      downloadCount: 31
+    },
+    {
+      id: "doc-hardy-005",
+      name: "Risk Management Report",
+      type: "PDF",
+      category: "Risk",
+      size: "2.1 MB",
+      uploadDate: "2024-07-01",
+      lastModified: "2024-10-01", 
+      uploadedBy: "Risk Manager",
+      description: "Comprehensive risk assessment with mitigation strategies and contingency planning",
+      status: "Updated",
+      isPublic: false,
+      downloadCount: 18
+    }
+  ],
+
+  // Performance metrics from investor perspective  
+  performance: {
+    kpis: {
+      schedulePerformance: 0.94, // Slightly ahead of revised schedule
+      costPerformance: 0.97, // Close to budget with good control
+      qualityScore: 9.3, // Premium construction quality
+      riskLevel: "Low-Medium", // Well managed risks
+      stakeholderSatisfaction: 9.1, // High investor satisfaction
+      roiProjected: 59.3, // Strong projected returns
+      roiCurrent: 55.1 // Current unrealized gains
+    },
+    
+    milestoneMetrics: {
+      onTime: 5, // Most milestones completed on schedule
+      delayed: 1, // Minor delays managed effectively
+      completed: 5, // Significant completion progress
+      upcoming: 2 // Clear path to completion
+    },
+    
+    financialMetrics: {
+      budgetUtilization: 0.68, // 68% budget utilized
+      costVariance: 100000, // Minor variance well within contingency
+      forecastAccuracy: 0.94, // Accurate forecasting
+      burnRate: 91800, // Monthly burn rate in line with plan
+      contingencyRemaining: 0.92 // 92% of contingency still available
+    },
+
+    // Investor communications and transparency metrics
+    investorCommunications: {
+      updateFrequency: "Monthly detailed reports + incident notifications",
+      lastUpdate: "2024-10-05",
+      nextUpdate: "2024-11-05",
+      communicationSatisfaction: 9.2,
+      responseTime: "< 24 hours",
+      documentAccess: "Full transparency with real-time dashboard access"
+    },
+    
+    // Market position and exit planning
+    exitStrategy: {
+      plannedExit: "Q3 2025",
+      strategy: "Individual unit sales",
+      presaleActivity: 3,
+      expectedSaleValue: 4700000,
+      marketConditions: "Strong luxury market demand"
+    }
+  },
+  
+  // Add workflow for status management
+  workflow: {
+    currentStatus: "Active" as ProjectStatus,
+    statusHistory: [
+      {
+        id: "hist-001",
+        projectId: "proj-004",
+        status: "Draft",
+        changedBy: "dev-hardy-st",
+        changedAt: new Date("2024-01-01"),
+        comments: "Initial project creation"
+      },
+      {
+        id: "hist-002", 
+        projectId: "proj-004",
+        status: "Submitted",
+        previousStatus: "Draft",
+        changedBy: "dev-hardy-st",
+        changedAt: new Date("2024-01-15"),
+        comments: "Project submitted for review"
+      },
+      {
+        id: "hist-003",
+        projectId: "proj-004", 
+        status: "Compliance Review",
+        previousStatus: "Submitted",
+        changedBy: "compliance-officer-1",
+        changedAt: new Date("2024-01-16"),
+        comments: "Started compliance review process"
+      },
+      {
+        id: "hist-004",
+        projectId: "proj-004",
+        status: "Legal Review", 
+        previousStatus: "Compliance Review",
+        changedBy: "legal-team-1",
+        changedAt: new Date("2024-02-01"),
+        comments: "Compliance approved, started legal review"
+      },
+      {
+        id: "hist-005",
+        projectId: "proj-004",
+        status: "Financial Review",
+        previousStatus: "Legal Review", 
+        changedBy: "financial-analyst-1",
+        changedAt: new Date("2024-02-15"),
+        comments: "Legal approved, started financial review"
+      },
+      {
+        id: "hist-006",
+        projectId: "proj-004",
+        status: "Admin Approval",
+        previousStatus: "Financial Review",
+        changedBy: "admin-1", 
+        changedAt: new Date("2024-03-01"),
+        comments: "Financial review approved, pending final admin approval"
+      },
+      {
+        id: "hist-007",
+        projectId: "proj-004",
+        status: "Approved",
+        previousStatus: "Admin Approval",
+        changedBy: "luxivana-admin-1",
+        changedAt: new Date("2024-03-10"),
+        comments: "Project fully approved for launch"
+      },
+      {
+        id: "hist-008", 
+        projectId: "proj-004",
+        status: "Pre-Launch",
+        previousStatus: "Approved",
+        changedBy: "marketing-team-1",
+        changedAt: new Date("2024-03-15"),
+        comments: "Preparing marketing materials and investor documentation"
+      },
+      {
+        id: "hist-009",
+        projectId: "proj-004", 
+        status: "Live",
+        previousStatus: "Pre-Launch",
+        changedBy: "luxivana-admin-1", 
+        changedAt: new Date("2024-04-01"),
+        comments: "Project launched and accepting investments"
+      },
+      {
+        id: "hist-010",
+        projectId: "proj-004", 
+        status: "Funded",
+        previousStatus: "Live",
+        changedBy: "system", 
+        changedAt: new Date("2024-06-15"),
+        comments: "Project fully funded, starting construction phase"
+      },
+      {
+        id: "hist-011",
+        projectId: "proj-004", 
+        status: "Active" as ProjectStatus,
+        previousStatus: "Funded",
+        changedBy: "property-manager-hardy", 
+        changedAt: new Date("2024-11-01"),
+        comments: "Construction commenced - foundation and structural work underway"
+      }
+    ],
+    nextPossibleStatuses: ["Operational", "Paused", "Completed"],
+    requiredApprovals: {
+      compliance: true,
+      legal: true, 
+      financial: true,
+      admin: true
+    },
+    assignedReviewers: {
+      compliance: ["compliance-officer-1"],
+      legal: ["legal-team-1"],
+      financial: ["financial-analyst-1"], 
+      admin: ["luxivana-admin-1"]
+    },
+    deadlines: {
+      launchDeadline: new Date("2024-04-01"),
+      complianceDeadline: new Date("2024-01-30"),
+      legalDeadline: new Date("2024-02-14"),
+      financialDeadline: new Date("2024-02-28")
+    }
+  }
+}
+
+const statusColors = {
+  completed: "bg-green-100 text-green-700",
+  in_progress: "bg-blue-100 text-blue-700", 
+  pending: "bg-gray-100 text-gray-700",
+  delayed: "bg-red-100 text-red-700"
+}
+
+const statusIcons = {
+  completed: CheckCircle,
+  in_progress: Clock,
+  pending: Clock,
+  delayed: AlertTriangle
+}
+
+export function ProjectDetailWithMilestones({ projectId, onBack }: ProjectDetailProps) {
+  const { user } = useAuth()
+  
+  // Function to get project data
+  const getProjectData = () => {
+    // First check localStorage for newly created projects
+    const storedProjects = localStorage.getItem('luxivana_projects')
+    if (storedProjects) {
+      try {
+        const parsedProjects = JSON.parse(storedProjects)
+        const foundProject = parsedProjects.find((p: any) => p.id === projectId)
+        if (foundProject) {
+          return foundProject
+        }
+      } catch (error) {
+        console.error('Error loading project from localStorage:', error)
+      }
+    }
+    
+    // Fallback to existing mock data
+    switch (projectId) {
+      case "proj-004":
+        return hardyStProject
+      case "proj-123":
+      default:
+        return mockProject
+    }
+  }
+  
+  const [project, setProject] = useState(getProjectData())
+  
+  const [activeTab, setActiveTab] = useState("overview")
+  const [isAddMilestoneOpen, setIsAddMilestoneOpen] = useState(false)
+  const [isInviteInvestorOpen, setIsInviteInvestorOpen] = useState(false)
+  
+  // Reload project data when projectId changes
+  useEffect(() => {
+    // Get updated project data
+    const getUpdatedProjectData = () => {
+      // First check localStorage for newly created projects
+      const storedProjects = localStorage.getItem('luxivana_projects')
+      if (storedProjects) {
+        try {
+          const parsedProjects = JSON.parse(storedProjects)
+          const foundProject = parsedProjects.find((p: any) => p.id === projectId)
+          if (foundProject) {
+            return foundProject
+          }
+        } catch (error) {
+          console.error('Error loading project from localStorage:', error)
+        }
+      }
+    
+      // Fallback to existing mock data
+      switch (projectId) {
+        case "proj-004":
+          return hardyStProject
+        case "proj-123":
+        default:
+          return mockProject
+      }
+    }
+    
+    setProject(getUpdatedProjectData())
+  }, [projectId])
+  
+  const [newMilestone, setNewMilestone] = useState({
+    title: "",
+    description: "",
+    plannedDate: "",
+    dueDate: "",
+    priority: "medium" as const,
+    budgetAllocated: 0
+  })
+  const [newInvestor, setNewInvestor] = useState({
+    name: "",
+    email: "",
+    investmentAmount: 0,
+    type: "Individual" as const,
+    message: ""
+  })
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-AU', {
+      style: 'currency',
+      currency: 'AUD',
+      minimumFractionDigits: 0
+    }).format(amount)
+  }
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-AU', {
+      year: 'numeric',
+      month: 'short', 
+      day: 'numeric'
+    })
+  }
+
+  const getTotalBudgetSpent = () => {
+    return project.milestones.reduce((sum, m) => sum + m.budgetSpent, 0)
+  }
+
+  const getTotalBudgetAllocated = () => {
+    return project.milestones.reduce((sum, m) => sum + m.budgetAllocated, 0)
+  }
+
+  const getCompletedMilestones = () => {
+    return project.milestones.filter(m => m.status === "completed").length
+  }
+
+  const handleInviteInvestor = () => {
+    if (newInvestor.name && newInvestor.email && newInvestor.investmentAmount > 0) {
+      const investor = {
+        id: `inv-${Date.now()}`,
+        name: newInvestor.name,
+        email: newInvestor.email,
+        investmentAmount: newInvestor.investmentAmount,
+        ownership: parseFloat((newInvestor.investmentAmount / project.totalInvestment * 100).toFixed(1)),
+        type: newInvestor.type,
+        status: "Pending" as const,
+        investmentDate: new Date().toISOString().split('T')[0],
+        riskProfile: "Moderate",
+        location: "TBD",
+        previousInvestments: 0
+      }
+
+      setProject(prev => ({
+        ...prev,
+        investorData: [...prev.investorData, investor],
+        raisedAmount: prev.raisedAmount + newInvestor.investmentAmount,
+        investors: prev.investors + 1
+      }))
+
+      // Reset form
+      setNewInvestor({
+        name: "",
+        email: "",
+        investmentAmount: 0,
+        type: "Individual",
+        message: ""
+      })
+      setIsInviteInvestorOpen(false)
+    }
+  }
+
+  const addNewMilestone = () => {
+    if (newMilestone.title && newMilestone.plannedDate) {
+      const milestone = {
+        id: `m-${Date.now()}`,
+        title: newMilestone.title,
+        description: newMilestone.description,
+        status: "pending" as const,
+        plannedDate: newMilestone.plannedDate,
+        actualDate: null,
+        budgetAllocated: newMilestone.budgetAllocated,
+        budgetSpent: 0,
+        priority: newMilestone.priority,
+        progress: 0
+      }
+
+      setProject(prev => ({
+        ...prev,
+        milestones: [...prev.milestones, milestone]
+      }))
+
+      // Reset form
+      setNewMilestone({
+        title: "",
+        description: "",
+        plannedDate: "",
+        dueDate: "",
+        priority: "medium",
+        budgetAllocated: 0
+      })
+      setIsAddMilestoneOpen(false)
+    }
+  }
+
+  const getDelayedMilestones = () => {
+    const today = new Date()
+    return project.milestones.filter(m => 
+      m.status !== "completed" && new Date(m.plannedDate) < today
+    ).length
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto py-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          {onBack && (
+            <Button variant="ghost" size="sm" onClick={onBack}>
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+          )}
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <Building2 className="w-8 h-8 text-emerald-600" />
+              <h1 className="text-3xl font-bold">{project.name}</h1>
+              <Badge variant="outline" className="text-emerald-600 border-emerald-600">
+                {project.status}
+              </Badge>
+            </div>
+            <p className="text-gray-600">{project.shortSummary}</p>
+          </div>
+        </div>
+        <Button variant="outline">
+          <Edit className="w-4 h-4 mr-2" />
+          Edit Project
+        </Button>
+      </div>
+
+      {/* Key Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Total Investment</p>
+                <p className="text-2xl font-bold">{formatCurrency(project.totalInvestment)}</p>
+              </div>
+              <DollarSign className="w-8 h-8 text-emerald-600" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Progress</p>
+                <p className="text-2xl font-bold">{project.progress}%</p>
+              </div>
+              <BarChart3 className="w-8 h-8 text-blue-600" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Target IRR</p>
+                <p className="text-2xl font-bold">{project.targetIRR}%</p>
+              </div>
+              <TrendingUp className="w-8 h-8 text-green-600" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Investors</p>
+                <p className="text-2xl font-bold">{project.investors}</p>
+              </div>
+              <Users className="w-8 h-8 text-purple-600" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Content */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-8">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="status">Status</TabsTrigger>
+          <TabsTrigger value="milestones">Milestones</TabsTrigger>
+          <TabsTrigger value="financial">Financial</TabsTrigger>
+          <TabsTrigger value="investors">Investors</TabsTrigger>
+          <TabsTrigger value="performance">Performance</TabsTrigger>
+          <TabsTrigger value="documents">Documents</TabsTrigger>
+          <TabsTrigger value="events">Events</TabsTrigger>
+        </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Project Details */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="w-5 h-5" />
+                  Project Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Type</p>
+                    <p className="font-medium">{project.type}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Investment Type</p>
+                    <p className="font-medium">{project.investmentType}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Duration</p>
+                    <p className="font-medium">{project.projectDuration} months</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Min Investment</p>
+                    <p className="font-medium">{formatCurrency(project.minimumInvestment)}</p>
+                  </div>
+                </div>
+                <Separator />
+                <div>
+                  <p className="text-sm font-medium text-gray-500 mb-2">Location</p>
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-gray-400" />
+                    <p className="text-sm">{project.location.address}</p>
+                  </div>
+                  <p className="text-sm text-gray-600">
+                    {project.location.city}, {project.location.state}, {project.location.country}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Progress Summary */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Target className="w-5 h-5" />
+                  Progress Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span>Overall Progress</span>
+                    <span>{project.progress}%</span>
+                  </div>
+                  <Progress value={project.progress} className="h-2" />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-3 bg-green-50 rounded-lg">
+                    <p className="text-sm text-green-600">Completed</p>
+                    <p className="text-2xl font-bold text-green-700">{getCompletedMilestones()}</p>
+                    <p className="text-xs text-green-600">of {project.milestones.length} milestones</p>
+                  </div>
+                  <div className="p-3 bg-red-50 rounded-lg">
+                    <p className="text-sm text-red-600">Delayed</p>
+                    <p className="text-2xl font-bold text-red-700">{getDelayedMilestones()}</p>
+                    <p className="text-xs text-red-600">milestones</p>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span>Budget Utilization</span>
+                    <span>{((getTotalBudgetSpent() / getTotalBudgetAllocated()) * 100).toFixed(1)}%</span>
+                  </div>
+                  <Progress 
+                    value={(getTotalBudgetSpent() / getTotalBudgetAllocated()) * 100} 
+                    className="h-2" 
+                  />
+                  <div className="flex justify-between text-xs text-gray-500 mt-1">
+                    <span>Spent: {formatCurrency(getTotalBudgetSpent())}</span>
+                    <span>Allocated: {formatCurrency(getTotalBudgetAllocated())}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent Milestones */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Target className="w-5 h-5" />
+                Recent Milestone Activity
+              </CardTitle>
+              <CardDescription>
+                Latest updates from project milestones
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {project.milestones.slice(0, 3).map((milestone) => {
+                  const StatusIcon = statusIcons[milestone.status as keyof typeof statusIcons]
+                  return (
+                    <div key={milestone.id} className="flex items-center gap-4 p-3 border rounded-lg">
+                      <StatusIcon className={cn(
+                        "w-5 h-5",
+                        milestone.status === "completed" ? "text-green-600" :
+                        milestone.status === "in_progress" ? "text-blue-600" :
+                        milestone.status === "delayed" ? "text-red-600" :
+                        "text-gray-400"
+                      )} />
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between mb-1">
+                          <h4 className="font-medium">{milestone.title}</h4>
+                          <Badge className={cn("text-xs", statusColors[milestone.status as keyof typeof statusColors])}>
+                            {milestone.status.replace('_', ' ')}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-gray-600 mb-2">{milestone.description}</p>
+                        <div className="flex items-center gap-4 text-xs text-gray-500">
+                          <span>Due: {formatDate(milestone.plannedDate)}</span>
+                          <span>Budget: {formatCurrency(milestone.budgetAllocated)}</span>
+                          <span>Progress: {milestone.progress}%</span>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="mt-4">
+                <Button 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => setActiveTab("milestones")}
+                >
+                  View All Milestones
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Status Tab */}
+        <TabsContent value="status" className="space-y-6">
+          {project.workflow ? (
+            <ProjectStatusManager 
+              projectId={projectId}
+              currentWorkflow={project.workflow}
+              onStatusChange={(newStatus, reason, comments) => {
+                console.log("Status change requested:", { newStatus, reason, comments })
+                
+                // Create new status history entry
+                const newStatusEntry = {
+                  id: `status-${Date.now()}`,
+                  status: newStatus,
+                  timestamp: new Date().toISOString(),
+                  changedBy: user?.email || "Unknown User",
+                  reason: reason,
+                  comments: comments
+                }
+                
+                // Update the project workflow
+                const updatedWorkflow = {
+                  ...project.workflow,
+                  currentStatus: newStatus,
+                  statusHistory: [...project.workflow.statusHistory, newStatusEntry],
+                  lastUpdated: new Date().toISOString()
+                }
+                
+                // Update the project data
+                if (projectId === "proj-004") {
+                  // Update hardyStProject
+                  hardyStProject.workflow = updatedWorkflow
+                  hardyStProject.status = newStatus
+                } else {
+                  // Update mockProject
+                  mockProject.workflow = updatedWorkflow
+                  mockProject.status = newStatus
+                }
+                
+                // Force re-render by updating state
+                setProject({...project, workflow: updatedWorkflow, status: newStatus})
+                
+                console.log("Status updated successfully to:", newStatus)
+              }}
+            />
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>Project Status</CardTitle>
+                <CardDescription>Current project status and progress</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-8">
+                  <div className="text-muted-foreground mb-4">
+                    Status workflow data is being updated to include detailed tracking.
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <Badge className="bg-green-100 text-green-800">
+                        {project.status || "Active"}
+                      </Badge>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      Current Status: {project.status || "Active"}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      Progress: {project.progress || 0}% complete
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        {/* Milestones Tab */}
+        <TabsContent value="milestones" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Target className="w-5 h-5" />
+                Project Milestones
+              </CardTitle>
+              <CardDescription>
+                Manage and track all project milestones
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {/* Milestone Management Interface */}
+              <div className="space-y-6">
+                {/* Milestone Summary Cards */}
+                <div className="grid grid-cols-4 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-center">
+                        <p className="text-2xl font-bold text-emerald-600">{getCompletedMilestones()}</p>
+                        <p className="text-sm text-gray-500">Completed</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-center">
+                        <p className="text-2xl font-bold text-blue-600">
+                          {project.milestones.filter(m => m.status === "in_progress").length}
+                        </p>
+                        <p className="text-sm text-gray-500">In Progress</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-center">
+                        <p className="text-2xl font-bold text-gray-600">
+                          {project.milestones.filter(m => m.status === "pending").length}
+                        </p>
+                        <p className="text-sm text-gray-500">Pending</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-center">
+                        <p className="text-2xl font-bold text-red-600">{getDelayedMilestones()}</p>
+                        <p className="text-sm text-gray-500">Delayed</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Milestones List */}
+                <div className="space-y-4">
+                  {project.milestones.map((milestone) => {
+                    const StatusIcon = statusIcons[milestone.status as keyof typeof statusIcons]
+                    return (
+                      <Card key={milestone.id}>
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between">
+                            <div className="flex items-start gap-3 flex-1">
+                              <StatusIcon className={cn(
+                                "w-5 h-5 mt-1",
+                                milestone.status === "completed" ? "text-green-600" :
+                                milestone.status === "in_progress" ? "text-blue-600" :
+                                milestone.status === "delayed" ? "text-red-600" :
+                                "text-gray-400"
+                              )} />
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <h4 className="font-semibold">{milestone.title}</h4>
+                                  <Badge className={cn("text-xs", statusColors[milestone.status as keyof typeof statusColors])}>
+                                    {milestone.status.replace('_', ' ')}
+                                  </Badge>
+                                </div>
+                                <p className="text-sm text-gray-600 mb-3">{milestone.description}</p>
+                                
+                                {/* Progress Bar */}
+                                <div className="mb-3">
+                                  <div className="flex justify-between text-sm mb-1">
+                                    <span>Progress</span>
+                                    <span>{milestone.progress}%</span>
+                                  </div>
+                                  <Progress value={milestone.progress} className="h-2" />
+                                </div>
+
+                                {/* Milestone Details */}
+                                <div className="grid grid-cols-4 gap-4 text-sm">
+                                  <div>
+                                    <p className="text-gray-500">Planned Date</p>
+                                    <p className="font-medium">{formatDate(milestone.plannedDate)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-gray-500">Actual Date</p>
+                                    <p className="font-medium">
+                                      {milestone.actualDate ? formatDate(milestone.actualDate) : "TBD"}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className="text-gray-500">Budget</p>
+                                    <p className="font-medium">{formatCurrency(milestone.budgetAllocated)}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-gray-500">Spent</p>
+                                    <p className="font-medium">{formatCurrency(milestone.budgetSpent)}</p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm">
+                                  <MoreHorizontal className="w-4 h-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem>
+                                  <Edit className="w-4 h-4 mr-2" />
+                                  Edit Milestone
+                                </DropdownMenuItem>
+                                <DropdownMenuItem>
+                                  <Eye className="w-4 h-4 mr-2" />
+                                  View Details
+                                </DropdownMenuItem>
+                                <DropdownMenuItem>
+                                  <MessageSquare className="w-4 h-4 mr-2" />
+                                  Add Comment
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )
+                  })}
+                </div>
+
+                {/* Add New Milestone */}
+                <Dialog open={isAddMilestoneOpen} onOpenChange={setIsAddMilestoneOpen}>
+                  <DialogTrigger asChild>
+                    <Card className="border-dashed border-2 hover:border-emerald-500 transition-colors">
+                      <CardContent className="p-6">
+                        <div className="text-center">
+                          <Button variant="outline" size="lg" className="w-full">
+                            <Plus className="w-4 h-4 mr-2" />
+                            Add New Milestone
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </DialogTrigger>
+                  
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Add New Milestone</DialogTitle>
+                      <DialogDescription>
+                        Create a new milestone for {project.name}
+                      </DialogDescription>
+                    </DialogHeader>
+                    
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="new-milestone-title">Title</Label>
+                        <Input
+                          id="new-milestone-title"
+                          value={newMilestone.title}
+                          onChange={(e) => setNewMilestone({ ...newMilestone, title: e.target.value })}
+                          placeholder="Enter milestone title..."
+                        />
+                      </div>
+                      
+                      <div>
+                        <Label htmlFor="new-milestone-description">Description</Label>
+                        <Textarea
+                          id="new-milestone-description"
+                          value={newMilestone.description}
+                          onChange={(e) => setNewMilestone({ ...newMilestone, description: e.target.value })}
+                          placeholder="Enter milestone description..."
+                          rows={3}
+                        />
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="new-milestone-planned">Planned Date</Label>
+                          <Input
+                            id="new-milestone-planned"
+                            type="date"
+                            value={newMilestone.plannedDate}
+                            onChange={(e) => setNewMilestone({ ...newMilestone, plannedDate: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="new-milestone-due">Due Date</Label>
+                          <Input
+                            id="new-milestone-due"
+                            type="date"
+                            value={newMilestone.dueDate}
+                            onChange={(e) => setNewMilestone({ ...newMilestone, dueDate: e.target.value })}
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="new-milestone-priority">Priority</Label>
+                          <Select 
+                            value={newMilestone.priority} 
+                            onValueChange={(value) => setNewMilestone({ ...newMilestone, priority: value as any })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="low">Low</SelectItem>
+                              <SelectItem value="medium">Medium</SelectItem>
+                              <SelectItem value="high">High</SelectItem>
+                              <SelectItem value="critical">Critical</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label htmlFor="new-milestone-budget">Budget (AUD)</Label>
+                          <Input
+                            id="new-milestone-budget"
+                            type="number"
+                            value={newMilestone.budgetAllocated}
+                            onChange={(e) => setNewMilestone({ ...newMilestone, budgetAllocated: Number(e.target.value) })}
+                            placeholder="0"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <DialogFooter>
+                      <Button variant="outline" onClick={() => setIsAddMilestoneOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button 
+                        onClick={addNewMilestone}
+                        disabled={!newMilestone.title || !newMilestone.plannedDate}
+                        className="bg-emerald-600 hover:bg-emerald-700"
+                      >
+                        Add Milestone
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Invite Investor Dialog */}
+        <Dialog open={isInviteInvestorOpen} onOpenChange={setIsInviteInvestorOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Invite New Investor</DialogTitle>
+              <DialogDescription>
+                Send an invitation to a potential investor for {project.name}
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="investor-name">Full Name</Label>
+                <Input
+                  id="investor-name"
+                  value={newInvestor.name}
+                  onChange={(e) => setNewInvestor({ ...newInvestor, name: e.target.value })}
+                  placeholder="Enter investor's full name..."
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="investor-email">Email Address</Label>
+                <Input
+                  id="investor-email"
+                  type="email"
+                  value={newInvestor.email}
+                  onChange={(e) => setNewInvestor({ ...newInvestor, email: e.target.value })}
+                  placeholder="Enter investor's email address..."
+                />
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="investor-amount">Investment Amount (AUD)</Label>
+                  <Input
+                    id="investor-amount"
+                    type="number"
+                    value={newInvestor.investmentAmount}
+                    onChange={(e) => setNewInvestor({ ...newInvestor, investmentAmount: Number(e.target.value) })}
+                    placeholder="0"
+                    min={project.minimumInvestment}
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Minimum: {formatCurrency(project.minimumInvestment)}
+                  </p>
+                </div>
+                <div>
+                  <Label htmlFor="investor-type">Investor Type</Label>
+                  <Select 
+                    value={newInvestor.type} 
+                    onValueChange={(value) => setNewInvestor({ ...newInvestor, type: value as any })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Individual">Individual</SelectItem>
+                      <SelectItem value="Institutional">Institutional</SelectItem>
+                      <SelectItem value="Fund">Fund</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              
+              <div>
+                <Label htmlFor="investor-message">Personal Message (Optional)</Label>
+                <Textarea
+                  id="investor-message"
+                  value={newInvestor.message}
+                  onChange={(e) => setNewInvestor({ ...newInvestor, message: e.target.value })}
+                  placeholder="Add a personal message to the invitation..."
+                  rows={3}
+                />
+              </div>
+              
+              {newInvestor.investmentAmount > 0 && (
+                <div className="p-3 bg-emerald-50 rounded-lg">
+                  <p className="text-sm text-emerald-700">
+                    <strong>Estimated Ownership:</strong> {((newInvestor.investmentAmount / project.totalInvestment) * 100).toFixed(1)}%
+                  </p>
+                </div>
+              )}
+            </div>
+            
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsInviteInvestorOpen(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleInviteInvestor}
+                disabled={!newInvestor.name || !newInvestor.email || newInvestor.investmentAmount < project.minimumInvestment}
+                className="bg-emerald-600 hover:bg-emerald-700"
+              >
+                Send Invitation
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Financial Tab */}
+        <TabsContent value="financial" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Investment Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-gray-500">Total Investment</p>
+                    <p className="text-xl font-bold">{formatCurrency(project.totalInvestment)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Current Value</p>
+                    <p className="text-xl font-bold text-green-600">{formatCurrency(project.currentValue)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Raised Amount</p>
+                    <p className="text-xl font-bold">{formatCurrency(project.raisedAmount)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Target IRR</p>
+                    <p className="text-xl font-bold">{project.targetIRR}%</p>
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span>Funding Progress</span>
+                    <span>{((project.raisedAmount / project.targetAmount) * 100).toFixed(1)}%</span>
+                  </div>
+                  <Progress value={(project.raisedAmount / project.targetAmount) * 100} className="h-2" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Budget Breakdown</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  {project.milestones.map((milestone) => (
+                    <div key={milestone.id} className="flex justify-between items-center">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{milestone.title}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Progress 
+                            value={(milestone.budgetSpent / milestone.budgetAllocated) * 100} 
+                            className="h-1 flex-1" 
+                          />
+                          <span className="text-xs text-gray-500">
+                            {((milestone.budgetSpent / milestone.budgetAllocated) * 100).toFixed(0)}%
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-right ml-4">
+                        <p className="text-sm font-medium">{formatCurrency(milestone.budgetAllocated)}</p>
+                        <p className="text-xs text-gray-500">Spent: {formatCurrency(milestone.budgetSpent)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <Separator />
+                <div className="flex justify-between items-center font-medium">
+                  <span>Total</span>
+                  <span>{formatCurrency(getTotalBudgetAllocated())}</span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Investors Tab */}
+        <TabsContent value="investors" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Investor Summary */}
+            <Card className="lg:col-span-1">
+              <CardHeader>
+                <CardTitle className="text-lg">Investment Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="text-center p-3 bg-emerald-50 rounded-lg">
+                    <p className="text-2xl font-bold text-emerald-600">{project.investors}</p>
+                    <p className="text-sm text-emerald-700">Total Investors</p>
+                  </div>
+                  <div className="text-center p-3 bg-blue-50 rounded-lg">
+                    <p className="text-2xl font-bold text-blue-600">
+                      {formatCurrency(project.raisedAmount)}
+                    </p>
+                    <p className="text-sm text-blue-700">Raised</p>
+                  </div>
+                </div>
+                
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span>Funding Progress</span>
+                    <span>{((project.raisedAmount / project.targetAmount) * 100).toFixed(1)}%</span>
+                  </div>
+                  <Progress value={(project.raisedAmount / project.targetAmount) * 100} className="h-2" />
+                </div>
+
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Target Amount:</span>
+                    <span className="font-medium">{formatCurrency(project.targetAmount)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Remaining:</span>
+                    <span className="font-medium">{formatCurrency(project.targetAmount - project.raisedAmount)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Min Investment:</span>
+                    <span className="font-medium">{formatCurrency(project.minimumInvestment)}</span>
+                  </div>
+                </div>
+
+                {/* Investor Type Breakdown */}
+                <div className="pt-4 border-t">
+                  <h4 className="font-medium mb-3">Investor Types</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>Individual:</span>
+                      <span className="font-medium">
+                        {project.investorData.filter(inv => inv.type === "Individual").length}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Institutional:</span>
+                      <span className="font-medium">
+                        {project.investorData.filter(inv => inv.type === "Institutional").length}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Funds:</span>
+                      <span className="font-medium">
+                        {project.investorData.filter(inv => inv.type === "Fund").length}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Investor List */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="w-5 h-5" />
+                  Current Investors
+                </CardTitle>
+                <CardDescription>
+                  Active investors in this project
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {project.investorData.map((investor) => (
+                    <div key={investor.id} className="border rounded-lg p-4">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 bg-gradient-to-r from-emerald-500 to-blue-500 rounded-full flex items-center justify-center text-white font-semibold">
+                            {investor.name.split(' ').map(n => n[0]).join('')}
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h4 className="font-semibold">{investor.name}</h4>
+                              <Badge 
+                                variant={investor.status === "Active" ? "default" : "secondary"}
+                                className="text-xs"
+                              >
+                                {investor.status}
+                              </Badge>
+                              <Badge variant="outline" className="text-xs">
+                                {investor.type}
+                              </Badge>
+                            </div>
+                            <p className="text-sm text-gray-600 mb-2">{investor.email}</p>
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                              <div>
+                                <span className="text-gray-500">Investment:</span>
+                                <span className="font-medium ml-1">{formatCurrency(investor.investmentAmount)}</span>
+                              </div>
+                              <div>
+                                <span className="text-gray-500">Ownership:</span>
+                                <span className="font-medium ml-1">{investor.ownership}%</span>
+                              </div>
+                              <div>
+                                <span className="text-gray-500">Location:</span>
+                                <span className="font-medium ml-1">{investor.location}</span>
+                              </div>
+                              <div>
+                                <span className="text-gray-500">Risk Profile:</span>
+                                <span className="font-medium ml-1">{investor.riskProfile}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right text-sm">
+                          <p className="text-gray-500">Invested</p>
+                          <p className="font-medium">{formatDate(investor.investmentDate)}</p>
+                          <p className="text-xs text-gray-400 mt-1">
+                            {investor.previousInvestments} prev. investments
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Add more investors notice */}
+                <div className="mt-6 p-4 bg-gray-50 rounded-lg border-dashed border-2">
+                  <div className="text-center">
+                    <p className="text-sm text-gray-600 mb-2">Looking for more investors?</p>
+                    <Button variant="outline" size="sm" onClick={() => setIsInviteInvestorOpen(true)}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Invite Investors
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Top Investors by Investment Amount */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Top Investors by Investment Amount</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {project.investorData
+                  .sort((a, b) => b.investmentAmount - a.investmentAmount)
+                  .slice(0, 5)
+                  .map((investor, index) => (
+                    <div key={investor.id} className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
+                      <div className="w-8 h-8 bg-emerald-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
+                        {index + 1}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{investor.name}</span>
+                          <Badge variant="outline" className="text-xs">{investor.type}</Badge>
+                        </div>
+                        <p className="text-sm text-gray-600">{investor.location}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold text-emerald-600">{formatCurrency(investor.investmentAmount)}</p>
+                        <p className="text-sm text-gray-500">{investor.ownership}% ownership</p>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Performance Tab */}
+        <TabsContent value="performance" className="space-y-6">
+          {/* KPI Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Schedule Performance</p>
+                    <p className="text-2xl font-bold">{(project.performance.kpis.schedulePerformance * 100).toFixed(0)}%</p>
+                    <p className="text-xs text-gray-500">SPI: {project.performance.kpis.schedulePerformance}</p>
+                  </div>
+                  <div className={`w-8 h-8 ${project.performance.kpis.schedulePerformance >= 1 ? 'text-green-600' : 'text-orange-600'}`}>
+                    <Activity />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Cost Performance</p>
+                    <p className="text-2xl font-bold">{(project.performance.kpis.costPerformance * 100).toFixed(0)}%</p>
+                    <p className="text-xs text-gray-500">CPI: {project.performance.kpis.costPerformance}</p>
+                  </div>
+                  <div className={`w-8 h-8 ${project.performance.kpis.costPerformance >= 1 ? 'text-green-600' : 'text-red-600'}`}>
+                    <DollarSign />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Quality Score</p>
+                    <p className="text-2xl font-bold">{project.performance.kpis.qualityScore}/10</p>
+                    <p className="text-xs text-gray-500">Exceeds target</p>
+                  </div>
+                  <Award className="w-8 h-8 text-blue-600" />
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">ROI Progress</p>
+                    <p className="text-2xl font-bold">{project.performance.kpis.roiCurrent}%</p>
+                    <p className="text-xs text-gray-500">Target: {project.performance.kpis.roiProjected}%</p>
+                  </div>
+                  <TrendingUp className="w-8 h-8 text-emerald-600" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Projected vs Actual Analysis (Hardy St Project specific) */}
+          {project.id === "proj-004" && project.performance.projectedVsActual && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5 text-orange-600" />
+                  Projected vs Actual Performance Analysis
+                </CardTitle>
+                <CardDescription>
+                  Visual comparison showing cost increases and timeline extensions
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Cost Variance */}
+                <div>
+                  <h4 className="font-medium mb-3 flex items-center gap-2">
+                    <DollarSign className="w-4 h-4" />
+                    Cost Analysis: ${project.performance.projectedVsActual.budget.variance.toLocaleString()} Over Budget
+                  </h4>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                      <div>
+                        <p className="text-sm font-medium">Land Cost</p>
+                        <p className="text-xs text-gray-600">No variance</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold text-gray-700">{formatCurrency(project.costBreakdown.projected.land)}</p>
+                        <Badge className="bg-green-100 text-green-700">On Budget</Badge>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-200">
+                      <div>
+                        <p className="text-sm font-medium text-red-700">Construction Cost</p>
+                        <p className="text-xs text-red-600">{formatCurrency(project.performance.projectedVsActual.budget.variance)} increase</p>
+                      </div>
+                      <div className="text-right">
+                        <div className="space-y-1">
+                          <p className="text-xs text-gray-500 line-through">{formatCurrency(project.costBreakdown.projected.construction)}</p>
+                          <p className="font-semibold text-red-700">{formatCurrency(project.costBreakdown.actual.construction)}</p>
+                        </div>
+                        <Badge className="bg-red-100 text-red-700">+{project.performance.projectedVsActual.budget.variancePercentage}%</Badge>
+                      </div>
+                    </div>
+                    
+                    <div className="p-3 bg-orange-50 rounded-lg border border-orange-200">
+                      <div className="flex items-center gap-2 mb-2">
+                        <AlertTriangle className="w-4 h-4 text-orange-600" />
+                        <p className="text-sm font-medium text-orange-700">Impact Analysis</p>
+                      </div>
+                      <p className="text-xs text-orange-600">{project.performance.projectedVsActual.breakdown.timelineImpact}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Timeline Variance */}
+                <div>
+                  <h4 className="font-medium mb-3 flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    Timeline Analysis: {project.performance.projectedVsActual.timeline.variance} Months Over Schedule
+                  </h4>
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-4">
+                      <div className="flex-1">
+                        <div className="flex justify-between text-sm mb-2">
+                          <span className="text-blue-600">Projected Timeline</span>
+                          <span className="font-medium">{project.performance.projectedVsActual.timeline.projected} months</span>
+                        </div>
+                        <div className="w-full bg-blue-200 rounded-full h-3">
+                          <div className="bg-blue-500 h-3 rounded-full" style={{ width: "80%" }}></div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-4">
+                      <div className="flex-1">
+                        <div className="flex justify-between text-sm mb-2">
+                          <span className="text-orange-600">Actual Timeline</span>
+                          <span className="font-medium">{project.performance.projectedVsActual.timeline.actual} months</span>
+                        </div>
+                        <div className="w-full bg-orange-200 rounded-full h-3">
+                          <div className="bg-orange-500 h-3 rounded-full" style={{ width: "100%" }}></div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="p-3 bg-orange-50 rounded-lg">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-orange-700">Timeline Extension</span>
+                        <Badge className="bg-orange-100 text-orange-700">
+                          +{project.performance.projectedVsActual.timeline.variancePercentage}% ({project.performance.projectedVsActual.timeline.variance} months)
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dung's Investment Analysis */}
+                <div>
+                  <h4 className="font-medium mb-3 flex items-center gap-2">
+                    <Target className="w-4 h-4" />
+                    Investment Return Analysis (Dung's ${project.dungInvestment.amount.toLocaleString()} Investment)
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        <h5 className="font-medium text-blue-700">Condition 1: Fixed Interest</h5>
+                      </div>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-blue-600">Interest Rate:</span>
+                          <span className="font-medium">{(project.dungInvestment.condition1.rate * 100)}% per year</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-blue-600">Projected Return (4 years):</span>
+                          <span className="font-medium">{formatCurrency(project.dungInvestment.condition1.projectedReturn)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-blue-600">Actual Return (5 years):</span>
+                          <span className="font-medium text-blue-700">{formatCurrency(project.dungInvestment.condition1.actualReturn)}</span>
+                        </div>
+                        <div className="pt-2 border-t border-blue-200">
+                          <p className="text-xs text-blue-600">Due to 1-year delay, additional interest earned</p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="p-4 bg-emerald-50 rounded-lg border border-emerald-200">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
+                        <h5 className="font-medium text-emerald-700">Condition 2: Profit Share</h5>
+                      </div>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-emerald-600">Ownership Stake:</span>
+                          <span className="font-medium">{project.dungInvestment.condition2.ownershipPercentage}%</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-emerald-600">Net Profit Share:</span>
+                          <span className="font-medium text-emerald-700">{formatCurrency(project.dungInvestment.condition2.netProfitShare)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-emerald-600">Total Net Profit:</span>
+                          <span className="font-medium">{formatCurrency(project.revenueProjection.netProfit)}</span>
+                        </div>
+                        <div className="pt-2 border-t border-emerald-200">
+                          <p className="text-xs text-emerald-600">Fixed percentage regardless of timeline</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-4 p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Gauge className="w-4 h-4 text-yellow-600" />
+                      <h5 className="font-medium text-yellow-700">Luxivana Platform Recommendation</h5>
+                    </div>
+                    <div className="text-sm text-yellow-600 space-y-1">
+                      <p><strong>Condition 1 Result:</strong> {formatCurrency(project.dungInvestment.condition1.actualReturn)} (Higher due to delay)</p>
+                      <p><strong>Condition 2 Result:</strong> {formatCurrency(project.dungInvestment.condition2.netProfitShare)} (Unaffected by timeline)</p>
+                      <p className="text-xs"><strong>Recommendation:</strong> Condition 1 provides better return due to extended timeline, but Condition 2 offers project ownership benefits.</p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Performance Overview */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5" />
+                  Project Performance Overview
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Progress vs Timeline Chart */}
+                <div>
+                  <h4 className="font-medium mb-3">Progress vs Timeline</h4>
+                  <div className="bg-gradient-to-br from-gray-50 to-blue-50 rounded-lg p-6 min-h-64">
+                    {/* Chart Header */}
+                    <div className="flex justify-between items-center mb-4">
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 bg-blue-400 rounded-full"></div>
+                          <span className="text-sm text-gray-600">Planned Progress</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                          <span className="text-sm text-gray-600">Actual Progress</span>
+                        </div>
+                      </div>
+                      <div className="text-sm text-gray-500">
+                        Last 8 months • Project completion timeline
+                      </div>
+                    </div>
+                    
+                    {/* Timeline Visualization */}
+                    <div className="space-y-3">
+                      {project.performance.timeline.slice(-8).map((month, index) => (
+                        <div key={index} className="flex items-center gap-3">
+                          <div className="w-16 text-xs text-gray-600 font-medium">
+                            {month.month.split(' ')[0]}
+                          </div>
+                          <div className="flex-1 relative">
+                            {/* Background grid */}
+                            <div className="absolute inset-0 flex">
+                              {[25, 50, 75, 100].map(mark => (
+                                <div key={mark} className="border-l border-gray-200" style={{ left: `${mark}%` }}></div>
+                              ))}
+                            </div>
+                            
+                            {/* Progress bars */}
+                            <div className="relative h-6 bg-white rounded-md border">
+                              {/* Planned progress */}
+                              <div 
+                                className="absolute top-1 h-2 bg-blue-400 rounded-sm"
+                                style={{ width: `${Math.min(month.planned, 100)}%` }}
+                              ></div>
+                              {/* Actual progress */}
+                              <div 
+                                className={`absolute bottom-1 h-2 rounded-sm ${month.actual >= month.planned ? 'bg-green-500' : 'bg-orange-500'}`}
+                                style={{ width: `${Math.min(month.actual, 100)}%` }}
+                              ></div>
+                            </div>
+                          </div>
+                          <div className="w-20 text-xs text-right">
+                            <div className="text-blue-600">{month.planned}%</div>
+                            <div className={month.actual >= month.planned ? 'text-green-600' : 'text-orange-600'}>
+                              {month.actual}%
+                            </div>
+                          </div>
+                          <div className="w-6 flex justify-center">
+                            {month.actual >= month.planned ? 
+                              <CheckCircle className="w-4 h-4 text-green-500" /> : 
+                              <Clock className="w-4 h-4 text-orange-500" />
+                            }
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    
+                    {/* Chart Summary */}
+                    <div className="mt-4 pt-4 border-t border-gray-200">
+                      <div className="grid grid-cols-4 gap-4 text-center">
+                        <div>
+                          <p className="text-xs text-gray-500">Current Progress</p>
+                          <p className="text-lg font-bold text-blue-600">
+                            {project.performance.timeline[project.performance.timeline.length - 8]?.actual || 42}%
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Projected Completion</p>
+                          <p className="text-lg font-bold text-green-600">Apr 2025</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Schedule Variance</p>
+                          <p className="text-lg font-bold text-orange-600">-3%</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Trend</p>
+                          <p className="text-lg font-bold text-blue-600">Improving</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Key Metrics */}
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="text-center p-3 bg-blue-50 rounded-lg">
+                    <p className="text-sm text-blue-600">Stakeholder Satisfaction</p>
+                    <p className="text-2xl font-bold text-blue-700">{project.performance.kpis.stakeholderSatisfaction}/10</p>
+                  </div>
+                  <div className="text-center p-3 bg-green-50 rounded-lg">
+                    <p className="text-sm text-green-600">Budget Utilization</p>
+                    <p className="text-2xl font-bold text-green-700">{(project.performance.financialMetrics.budgetUtilization * 100).toFixed(0)}%</p>
+                  </div>
+                  <div className="text-center p-3 bg-purple-50 rounded-lg">
+                    <p className="text-sm text-purple-600">Team Productivity</p>
+                    <p className="text-2xl font-bold text-purple-700">{(project.performance.teamPerformance.productivity * 100).toFixed(0)}%</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Performance Metrics Sidebar */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Performance Metrics</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Milestone Status */}
+                <div>
+                  <h4 className="font-medium mb-2 flex items-center gap-2">
+                    <Target className="w-4 h-4" />
+                    Milestone Status
+                  </h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-green-600">Completed</span>
+                      <span className="font-medium">{project.performance.milestoneMetrics.completed}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-blue-600">On Time</span>
+                      <span className="font-medium">{project.performance.milestoneMetrics.onTime}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-orange-600">Delayed</span>
+                      <span className="font-medium">{project.performance.milestoneMetrics.delayed}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Upcoming</span>
+                      <span className="font-medium">{project.performance.milestoneMetrics.upcoming}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <Separator />
+                
+                {/* Risk Assessment */}
+                <div>
+                  <h4 className="font-medium mb-2 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4" />
+                    Risk Assessment
+                  </h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>Overall Risk Level</span>
+                      <Badge className="bg-green-100 text-green-700">{project.performance.kpis.riskLevel}</Badge>
+                    </div>
+                    <div className="text-xs text-gray-500 space-y-1">
+                      <div className="flex justify-between">
+                        <span>High Risks:</span>
+                        <span className="text-red-600">{project.performance.riskMetrics.highRisks}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Medium Risks:</span>
+                        <span className="text-orange-600">{project.performance.riskMetrics.mediumRisks}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Low Risks:</span>
+                        <span className="text-green-600">{project.performance.riskMetrics.lowRisks}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Mitigated:</span>
+                        <span className="text-blue-600">{project.performance.riskMetrics.mitigatedRisks}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <Separator />
+                
+                {/* Financial Performance */}
+                <div>
+                  <h4 className="font-medium mb-2 flex items-center gap-2">
+                    <DollarSign className="w-4 h-4" />
+                    Financial Performance
+                  </h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Cost Variance:</span>
+                      <span className={`font-medium ${project.performance.financialMetrics.costVariance < 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        {formatCurrency(Math.abs(project.performance.financialMetrics.costVariance))} 
+                        {project.performance.financialMetrics.costVariance < 0 ? ' under' : ' over'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Forecast Accuracy:</span>
+                      <span className="font-medium">{(project.performance.financialMetrics.forecastAccuracy * 100).toFixed(0)}%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Monthly Burn Rate:</span>
+                      <span className="font-medium">{formatCurrency(project.performance.financialMetrics.burnRate)}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <Separator />
+                
+                {/* Team Performance */}
+                <div>
+                  <h4 className="font-medium mb-2 flex items-center gap-2">
+                    <Users className="w-4 h-4" />
+                    Team Performance
+                  </h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Efficiency:</span>
+                      <span className="font-medium">{(project.performance.teamPerformance.efficiency * 100).toFixed(0)}%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Quality Index:</span>
+                      <span className="font-medium">{(project.performance.teamPerformance.qualityIndex * 100).toFixed(0)}%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Collaboration:</span>
+                      <span className="font-medium">{project.performance.teamPerformance.collaborationScore}/10</span>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+          
+          {/* Performance Trends */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="w-5 h-5" />
+                Performance Trends & Insights
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Monthly Progress */}
+                <div>
+                  <h4 className="font-medium mb-3">Monthly Progress Tracking</h4>
+                  <div className="space-y-3">
+                    {project.performance.timeline.slice(-8).map((month, index) => {
+                      const isCurrentMonth = month.month === "Jul 2024"
+                      const isFutureMonth = new Date(month.month + " 01") > new Date("2024-07-01")
+                      
+                      return (
+                        <div key={index} className={`p-3 rounded-lg border ${isCurrentMonth ? 'bg-blue-50 border-blue-200' : isFutureMonth ? 'bg-gray-50 border-gray-200' : 'bg-white border-gray-100'}`}>
+                          <div className="flex items-center gap-4">
+                            <div className="w-24 text-sm font-medium text-gray-700">{month.month}</div>
+                            <div className="flex-1">
+                              <div className="flex justify-between text-xs mb-2">
+                                <span className="text-blue-600">Planned: {month.planned}%</span>
+                                <span className={`${month.actual >= month.planned ? 'text-green-600' : 'text-orange-600'}`}>
+                                  Actual: {month.actual}%
+                                </span>
+                                <span className="text-gray-500">Quality: {month.quality}/10</span>
+                              </div>
+                              <div className="w-full bg-gray-200 rounded-full h-3 mb-2">
+                                <div 
+                                  className="bg-blue-300 h-3 rounded-full" 
+                                  style={{ width: `${Math.min(month.planned, 100)}%` }}
+                                ></div>
+                                <div 
+                                  className={`h-3 rounded-full -mt-3 ${month.actual >= month.planned ? 'bg-green-500' : 'bg-orange-500'}`}
+                                  style={{ width: `${Math.min(month.actual, 100)}%` }}
+                                ></div>
+                              </div>
+                              <div className="flex justify-between text-xs text-gray-500">
+                                <span>Budget: {formatCurrency(month.budget)}</span>
+                                <span>Spent: {formatCurrency(month.spent)}</span>
+                                <span>Milestones: {month.milestones}</span>
+                              </div>
+                            </div>
+                            <div className="flex flex-col items-center gap-1">
+                              <div className={`w-5 h-5 ${month.actual >= month.planned ? 'text-green-500' : 'text-orange-500'}`}>
+                                {month.actual >= month.planned ? <CheckCircle className="w-5 h-5" /> : <Clock className="w-5 h-5" />}
+                              </div>
+                              <span className="text-xs text-gray-500">
+                                {month.actual >= month.planned ? 'On Track' : 'Behind'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  
+                  {/* Progress Summary */}
+                  <div className="mt-4 p-3 bg-emerald-50 rounded-lg">
+                    <h5 className="font-medium text-emerald-700 mb-2">Progress Summary</h5>
+                    <div className="grid grid-cols-3 gap-4 text-sm">
+                      <div className="text-center">
+                        <p className="text-emerald-600">Average Progress</p>
+                        <p className="font-bold text-emerald-700">
+                          {(project.performance.timeline.reduce((sum, month) => sum + month.actual, 0) / project.performance.timeline.length).toFixed(1)}%
+                        </p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-emerald-600">Budget Efficiency</p>
+                        <p className="font-bold text-emerald-700">
+                          {((project.performance.timeline.reduce((sum, month) => sum + month.budget, 0) - project.performance.timeline.reduce((sum, month) => sum + month.spent, 0)) / project.performance.timeline.reduce((sum, month) => sum + month.budget, 0) * 100).toFixed(1)}%
+                        </p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-emerald-600">Quality Average</p>
+                        <p className="font-bold text-emerald-700">
+                          {(project.performance.timeline.reduce((sum, month) => sum + month.quality, 0) / project.performance.timeline.length).toFixed(1)}/10
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Performance Insights */}
+                <div>
+                  <h4 className="font-medium mb-3">Key Performance Insights</h4>
+                  <div className="space-y-3">
+                    <div className="p-3 bg-green-50 rounded-lg">
+                      <div className="flex items-center gap-2 mb-1">
+                        <CheckCircle className="w-4 h-4 text-green-600" />
+                        <span className="font-medium text-green-700">Ahead of Schedule</span>
+                      </div>
+                      <p className="text-sm text-green-600">Project is currently 2 days ahead of planned timeline</p>
+                    </div>
+                    
+                    <div className="p-3 bg-blue-50 rounded-lg">
+                      <div className="flex items-center gap-2 mb-1">
+                        <DollarSign className="w-4 h-4 text-blue-600" />
+                        <span className="font-medium text-blue-700">Under Budget</span>
+                      </div>
+                      <p className="text-sm text-blue-600">Cost performance is 3% better than planned</p>
+                    </div>
+                    
+                    <div className="p-3 bg-purple-50 rounded-lg">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Award className="w-4 h-4 text-purple-600" />
+                        <span className="font-medium text-purple-700">High Quality</span>
+                      </div>
+                      <p className="text-sm text-purple-600">Quality metrics exceed industry standards</p>
+                    </div>
+                    
+                    <div className="p-3 bg-orange-50 rounded-lg">
+                      <div className="flex items-center gap-2 mb-1">
+                        <AlertTriangle className="w-4 h-4 text-orange-600" />
+                        <span className="font-medium text-orange-700">Monitor Risk</span>
+                      </div>
+                      <p className="text-sm text-orange-600">1 high-priority risk requires attention</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Documents Tab */}
+        <TabsContent value="documents" className="space-y-6">
+          {/* Document Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Total Documents</p>
+                    <p className="text-2xl font-bold">{project.documents.length}</p>
+                  </div>
+                  <FileText className="w-8 h-8 text-blue-600" />
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Public Documents</p>
+                    <p className="text-2xl font-bold">{project.documents.filter(d => d.isPublic).length}</p>
+                  </div>
+                  <Eye className="w-8 h-8 text-green-600" />
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Private Documents</p>
+                    <p className="text-2xl font-bold">{project.documents.filter(d => !d.isPublic).length}</p>
+                  </div>
+                  <Shield className="w-8 h-8 text-orange-600" />
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Total Downloads</p>
+                    <p className="text-2xl font-bold">{project.documents.reduce((sum, doc) => sum + doc.downloadCount, 0)}</p>
+                  </div>
+                  <Download className="w-8 h-8 text-purple-600" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Document Categories */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Documents by Category */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="w-5 h-5" />
+                    Project Documents
+                  </CardTitle>
+                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload Document
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {project.documents.map((doc) => {
+                    const getFileIcon = (type: string) => {
+                      switch (type.toLowerCase()) {
+                        case 'pdf': return <File className="w-5 h-5 text-red-600" />
+                        case 'excel': return <File className="w-5 h-5 text-green-600" />
+                        case 'word': return <File className="w-5 h-5 text-blue-600" />
+                        case 'images': return <FileImage className="w-5 h-5 text-purple-600" />
+                        case 'project': return <FileText className="w-5 h-5 text-orange-600" />
+                        default: return <FileText className="w-5 h-5 text-gray-600" />
+                      }
+                    }
+
+                    const getCategoryColor = (category: string) => {
+                      switch (category.toLowerCase()) {
+                        case 'investment': return 'bg-emerald-100 text-emerald-700'
+                        case 'financial': return 'bg-blue-100 text-blue-700'
+                        case 'technical': return 'bg-orange-100 text-orange-700'
+                        case 'legal': return 'bg-purple-100 text-purple-700'
+                        case 'reports': return 'bg-gray-100 text-gray-700'
+                        default: return 'bg-gray-100 text-gray-700'
+                      }
+                    }
+
+                    const getStatusColor = (status: string) => {
+                      return status === 'Final' 
+                        ? 'bg-green-100 text-green-700' 
+                        : 'bg-yellow-100 text-yellow-700'
+                    }
+
+                    return (
+                      <div key={doc.id} className="flex items-center gap-4 p-4 border rounded-lg hover:bg-gray-50">
+                        <div className="flex-shrink-0">
+                          {getFileIcon(doc.type)}
+                        </div>
+                        
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h4 className="font-medium text-gray-900 truncate">{doc.name}</h4>
+                            <Badge className={getCategoryColor(doc.category)}>{doc.category}</Badge>
+                            <Badge className={getStatusColor(doc.status)}>{doc.status}</Badge>
+                            {!doc.isPublic && <Shield className="w-4 h-4 text-orange-500" />}
+                          </div>
+                          <p className="text-sm text-gray-600 mb-1">{doc.description}</p>
+                          <div className="flex items-center gap-4 text-xs text-gray-500">
+                            <span>Size: {doc.size}</span>
+                            <span>Uploaded: {formatDate(doc.uploadDate)}</span>
+                            <span>By: {doc.uploadedBy}</span>
+                            <span>Downloads: {doc.downloadCount}</span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <Button variant="outline" size="sm">
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button variant="outline" size="sm">
+                            <Download className="w-4 h-4" />
+                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="outline" size="sm">
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                              <DropdownMenuItem>
+                                <ExternalLink className="w-4 h-4 mr-2" />
+                                Share Link
+                              </DropdownMenuItem>
+                              <DropdownMenuItem>
+                                <Edit className="w-4 h-4 mr-2" />
+                                Edit Details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="text-red-600">
+                                <FileText className="w-4 h-4 mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Document Categories Summary */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Categories</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Category breakdown */}
+                {Object.entries(
+                  project.documents.reduce((acc, doc) => {
+                    acc[doc.category] = (acc[doc.category] || 0) + 1
+                    return acc
+                  }, {} as Record<string, number>)
+                ).map(([category, count]) => (
+                  <div key={category} className="flex items-center justify-between">
+                    <span className="text-sm font-medium">{category}</span>
+                    <Badge variant="outline">{count}</Badge>
+                  </div>
+                ))}
+                
+                <Separator />
+                
+                {/* File types */}
+                <div>
+                  <h4 className="font-medium mb-2">File Types</h4>
+                  {Object.entries(
+                    project.documents.reduce((acc, doc) => {
+                      acc[doc.type] = (acc[doc.type] || 0) + 1
+                      return acc
+                    }, {} as Record<string, number>)
+                  ).map(([type, count]) => (
+                    <div key={type} className="flex items-center justify-between mb-1">
+                      <span className="text-sm text-gray-600">{type}</span>
+                      <span className="text-sm font-medium">{count}</span>
+                    </div>
+                  ))}
+                </div>
+                
+                <Separator />
+                
+                {/* Recent uploads */}
+                <div>
+                  <h4 className="font-medium mb-2">Recent Uploads</h4>
+                  {project.documents
+                    .sort((a, b) => new Date(b.uploadDate).getTime() - new Date(a.uploadDate).getTime())
+                    .slice(0, 3)
+                    .map((doc) => (
+                      <div key={doc.id} className="text-sm text-gray-600 mb-1">
+                        <div className="font-medium truncate">{doc.name}</div>
+                        <div className="text-xs text-gray-500">{formatDate(doc.uploadDate)}</div>
+                      </div>
+                    ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Events Tab */}
+        <TabsContent value="events" className="space-y-6">
+          <ProjectEvents projectId={projectId} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
